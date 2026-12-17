@@ -24,15 +24,16 @@ import hei.school.domain.Student;
 @Repository
 public class JdbcSubmissionRepository implements SubmissionRepository {
 
+    // Trailing commas make the groups safe to concatenate in any order.
     private static final String EXERCISE_COLUMNS =
             "e.id AS exercise_id, e.teacher_id, e.title AS exercise_title, e.description, e.max_points, "
-                    + "e.deadline, e.duration_minutes ";
+                    + "e.deadline, e.duration_minutes, ";
     private static final String STUDENT_COLUMNS =
-            "st.reference, st.full_name, st.email, st.phone, st.cohort ";
+            "st.reference, st.full_name, st.email, st.phone, st.cohort, ";
 
     private static final String SELECT =
             "SELECT s.id AS submission_id, s.student_id, s.content, s.repo_url, s.submitted_at, s.raw_points, s.feedback, "
-                    + EXERCISE_COLUMNS + ", " + STUDENT_COLUMNS
+                    + EXERCISE_COLUMNS + STUDENT_COLUMNS
                     + "FROM submission s JOIN exercise e ON e.id = s.exercise_id "
                     + "JOIN student st ON st.id = s.student_id ";
 
@@ -80,7 +81,7 @@ public class JdbcSubmissionRepository implements SubmissionRepository {
 
     @Override
     public List<TranscriptRow> findForTranscript(long studentId) {
-        String sql = "SELECT " + EXERCISE_COLUMNS + ", s.id AS submission_id, s.submitted_at, s.raw_points, s.feedback, "
+        String sql = "SELECT " + EXERCISE_COLUMNS + "s.id AS submission_id, s.submitted_at, s.raw_points, s.feedback, "
                 + "es.started_at FROM exercise e "
                 + "LEFT JOIN submission s ON s.exercise_id = e.id AND s.student_id = ? "
                 + "LEFT JOIN exercise_start es ON es.exercise_id = e.id AND es.student_id = ? "
@@ -95,7 +96,7 @@ public class JdbcSubmissionRepository implements SubmissionRepository {
     public List<ExportRow> findAllForExport() {
         // Reuse the same column constants as SELECT: student(rs) reads every STUDENT_COLUMNS field.
         String sql = "SELECT s.student_id, " + STUDENT_COLUMNS + EXERCISE_COLUMNS
-                + ", s.submitted_at, s.raw_points FROM submission s "
+                + "s.submitted_at, s.raw_points FROM submission s "
                 + "JOIN student st ON st.id = s.student_id JOIN exercise e ON e.id = s.exercise_id "
                 + "ORDER BY st.full_name, e.deadline";
         return jdbcTemplate.query(sql, (rs, i) -> new ExportRow(student(rs), exercise(rs),

@@ -1,5 +1,6 @@
 package hei.school.infrastructure;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -32,5 +33,7 @@ class JdbcSubmissionRepositoryTest {
                 "duration_minutes", "submitted_at", "raw_points")) {
             assertTrue(sql.getValue().contains(column), "missing column " + column + " in " + sql.getValue());
         }
+        // A missing comma between the two column groups is valid for a Java string but not for SQL.
+        assertFalse(sql.getValue().contains("cohort e."), "missing comma between column groups");
     }
 }
