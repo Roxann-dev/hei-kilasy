@@ -93,7 +93,8 @@ public class JdbcSubmissionRepository implements SubmissionRepository {
 
     @Override
     public List<ExportRow> findAllForExport() {
-        String sql = "SELECT s.student_id, st.reference, st.full_name, st.email, st.cohort, " + EXERCISE_COLUMNS
+        // Reuse the same column constants as SELECT: student(rs) reads every STUDENT_COLUMNS field.
+        String sql = "SELECT s.student_id, " + STUDENT_COLUMNS + EXERCISE_COLUMNS
                 + ", s.submitted_at, s.raw_points FROM submission s "
                 + "JOIN student st ON st.id = s.student_id JOIN exercise e ON e.id = s.exercise_id "
                 + "ORDER BY st.full_name, e.deadline";
