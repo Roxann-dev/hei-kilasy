@@ -60,7 +60,9 @@ class SubmissionControllerTest {
                 new SubmitExercise(exercises, students, submissions));
         ReflectionTestUtils.setField(controller, "gradeSubmission",
                 new GradeSubmission(submissions, notifications));
-        mvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new ApplicationExceptionHandler())
+                .build();
     }
 
     private static SubmissionRecord submission(long id, String title, String deadline, double maxPoints,

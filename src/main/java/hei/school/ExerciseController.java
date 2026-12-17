@@ -1,7 +1,6 @@
 package hei.school;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.List;
@@ -17,7 +16,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import hei.school.application.ExerciseRepository;
-import hei.school.application.StudentRepository;
+import hei.school.application.StartExercise;
+import hei.school.application.StartResult;
 import hei.school.domain.Exercise;
 
 @RestController
@@ -27,7 +27,7 @@ public class ExerciseController {
     private ExerciseRepository exercises;
 
     @Autowired
-    private StudentRepository students;
+    private StartExercise startExercise;
 
     @GetMapping("/exercises")
     public List<Exercise> list() {
@@ -105,27 +105,13 @@ public class ExerciseController {
             return ResponseEntity.badRequest().body(Map.of("error", "studentId est obligatoire"));
         }
         long studentId = ((Number) body.get("studentId")).longValue();
-        Optional<Exercise> found = exercises.findById(id);
-        if (found.isEmpty()) {
-            return ResponseEntity.status(404).body(Map.of("error", "Exercice introuvable"));
-        }
-        if (!found.get().window().isTimed()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Cet exercice n'est pas minuté"));
-        }
-        if (students.findById(studentId).isEmpty()) {
-            return ResponseEntity.status(404).body(Map.of("error", "Étudiant introuvable"));
-        }
-        Optional<LocalDateTime> alreadyStarted = exercises.findStart(id, studentId);
-        LocalDateTime startedAt = alreadyStarted.orElseGet(LocalDateTime::now);
-        if (alreadyStarted.isEmpty()) {
-            exercises.start(id, studentId, startedAt);
-        }
+        StartResult started = startExercise.start(id, studentId);
         Map<String, Object> result = new HashMap<>();
-        result.put("exerciseId", id);
-        result.put("studentId", studentId);
-        result.put("startedAt", startedAt);
-        result.put("durationMinutes", found.get().durationMinutes());
-        result.put("endsAt", found.get().window().endsAt(startedAt));
-        return ResponseEntity.status(alreadyStarted.isEmpty() ? 201 : 200).body(result);
+        result.put("exerciseId", started.exerciseId());
+        result.put("studentId", started.studentId());
+        result.put("startedAt", started.startedAt());
+        result.put("durationMinutes", started.durationMinutes());
+        result.put("endsAt", started.endsAt());
+        return ResponseEntity.status(started.first() ? 201 : 200).body(result);
     }
 }

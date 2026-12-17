@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import hei.school.application.ApplicationException;
 import hei.school.application.GradeResult;
 import hei.school.application.GradeSubmission;
 import hei.school.application.StudentRepository;
@@ -48,17 +47,13 @@ public class SubmissionController {
         long studentId = ((Number) body.get("studentId")).longValue();
         String content = (String) body.get("content");
         String repoUrl = (String) body.get("repoUrl");
-        try {
-            SubmitResult result = submitExercise.submit(id, studentId, content, repoUrl);
-            Map<String, Object> response = new HashMap<>();
-            response.put("id", result.id());
-            response.put("submittedAt", result.submittedAt());
-            response.put("late", result.late());
-            response.put("message", result.late() ? "Soumission enregistrée, mais en retard" : "Soumission enregistrée");
-            return ResponseEntity.status(201).body(response);
-        } catch (ApplicationException e) {
-            return error(e);
-        }
+        SubmitResult result = submitExercise.submit(id, studentId, content, repoUrl);
+        Map<String, Object> response = new HashMap<>();
+        response.put("id", result.id());
+        response.put("submittedAt", result.submittedAt());
+        response.put("late", result.late());
+        response.put("message", result.late() ? "Soumission enregistrée, mais en retard" : "Soumission enregistrée");
+        return ResponseEntity.status(201).body(response);
     }
 
     @GetMapping("/submissions/{id}")
@@ -91,27 +86,14 @@ public class SubmissionController {
         BigDecimal points = body.get("points") == null
                 ? null : BigDecimal.valueOf(((Number) body.get("points")).doubleValue());
         String feedback = (String) body.get("feedback");
-        try {
-            GradeResult result = gradeSubmission.grade(id, points, feedback);
-            Map<String, Object> response = new HashMap<>();
-            response.put("id", result.id());
-            response.put("rawPoints", result.rawPoints());
-            response.put("maxPoints", result.maxPoints());
-            response.put("grade", result.grade());
-            response.put("late", result.late());
-            response.put("feedback", result.feedback());
-            return ResponseEntity.ok(response);
-        } catch (ApplicationException e) {
-            return error(e);
-        }
-    }
-
-    private ResponseEntity<?> error(ApplicationException e) {
-        return switch (e.kind()) {
-            case BAD_REQUEST -> ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-            case NOT_FOUND -> ResponseEntity.status(404).body(Map.of("error", e.getMessage()));
-            case CONFLICT -> ResponseEntity.status(409).body(Map.of("error", e.getMessage()));
-            case UNPROCESSABLE -> ResponseEntity.status(422).body(Map.of("error", e.getMessage()));
-        };
+        GradeResult result = gradeSubmission.grade(id, points, feedback);
+        Map<String, Object> response = new HashMap<>();
+        response.put("id", result.id());
+        response.put("rawPoints", result.rawPoints());
+        response.put("maxPoints", result.maxPoints());
+        response.put("grade", result.grade());
+        response.put("late", result.late());
+        response.put("feedback", result.feedback());
+        return ResponseEntity.ok(response);
     }
 }

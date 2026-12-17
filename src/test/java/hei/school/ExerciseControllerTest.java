@@ -28,6 +28,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import hei.school.application.ExerciseRepository;
+import hei.school.application.StartExercise;
 import hei.school.application.StudentRepository;
 import hei.school.domain.Exercise;
 import hei.school.domain.Student;
@@ -45,8 +46,10 @@ class ExerciseControllerTest {
         students = mock(StudentRepository.class);
         ExerciseController controller = new ExerciseController();
         ReflectionTestUtils.setField(controller, "exercises", exercises);
-        ReflectionTestUtils.setField(controller, "students", students);
-        mvc = MockMvcBuilders.standaloneSetup(controller).build();
+        ReflectionTestUtils.setField(controller, "startExercise", new StartExercise(exercises, students));
+        mvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new ApplicationExceptionHandler())
+                .build();
     }
 
     private static Exercise exercise(LocalDate deadline, Integer durationMinutes) {
