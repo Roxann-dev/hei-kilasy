@@ -9,12 +9,15 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import hei.school.application.StudentRepository;
 import hei.school.domain.GradeRules;
+import hei.school.domain.Student;
 import hei.school.domain.SubmissionWindow;
 import hei.school.infrastructure.JdbcExerciseRepository;
 
@@ -27,12 +30,15 @@ public class GradeReport {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private StudentRepository students;
+
     public Map<String, Object> build(long studentId) {
-        List<Map<String, Object>> students = jdbcTemplate.queryForList("SELECT * FROM student WHERE id = ?", studentId);
-        if (students.isEmpty()) {
+        Optional<Student> found = students.findById(studentId);
+        if (found.isEmpty()) {
             return null;
         }
-        Map<String, Object> student = students.get(0);
+        Student student = found.get();
 
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 "SELECT e.title, e.deadline, e.duration_minutes, e.max_points, s.id AS submission_id, s.submitted_at, s.raw_points, s.feedback, es.started_at "
@@ -86,10 +92,10 @@ public class GradeReport {
         }
 
         Map<String, Object> report = new LinkedHashMap<>();
-        report.put("reference", student.get("reference"));
-        report.put("student", student.get("full_name"));
-        report.put("email", student.get("email"));
-        report.put("cohort", student.get("cohort"));
+        report.put("reference", student.reference());
+        report.put("student", student.fullName());
+        report.put("email", student.email());
+        report.put("cohort", student.cohort());
         report.put("exercises", lines);
         report.put("average", graded == 0 ? null : total.divide(new BigDecimal(graded), 2, RoundingMode.HALF_UP));
         return report;

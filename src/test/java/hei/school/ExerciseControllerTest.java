@@ -23,27 +23,28 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import hei.school.application.ExerciseRepository;
+import hei.school.application.StudentRepository;
+import hei.school.domain.Student;
 
 /** Characterization tests for creation, listing and the start endpoint. */
 class ExerciseControllerTest {
 
-    private JdbcTemplate jdbc;
     private ExerciseRepository exercises;
+    private StudentRepository students;
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        jdbc = mock(JdbcTemplate.class);
         exercises = mock(ExerciseRepository.class);
+        students = mock(StudentRepository.class);
         ExerciseController controller = new ExerciseController();
         ReflectionTestUtils.setField(controller, "exercises", exercises);
-        ReflectionTestUtils.setField(controller, "jdbcTemplate", jdbc);
+        ReflectionTestUtils.setField(controller, "students", students);
         mvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
@@ -144,7 +145,8 @@ class ExerciseControllerTest {
     void startingATimedExerciseReturns201Then200WithTheSameStart() throws Exception {
         LocalDateTime started = LocalDateTime.of(2026, 12, 17, 10, 0);
         when(exercises.findById(6L)).thenReturn(Optional.of(exercise(null, 30)));
-        when(jdbc.queryForList(anyString(), eq(1L))).thenReturn(List.of(Map.of("id", 1L)));
+        when(students.findById(1L)).thenReturn(Optional.of(new Student(1L, "STD24001", "Alice",
+                "alice@etu.kilasy.test", "+261 34 00 000 01", "L3-A")));
         when(exercises.findStart(6L, 1L)).thenReturn(Optional.empty(), Optional.of(started));
 
         mvc.perform(post("/exercises/6/start").contentType(MediaType.APPLICATION_JSON)
@@ -172,7 +174,7 @@ class ExerciseControllerTest {
     @Test
     void startingWithAnUnknownStudentIs404() throws Exception {
         when(exercises.findById(6L)).thenReturn(Optional.of(exercise(null, 30)));
-        when(jdbc.queryForList(anyString(), eq(99L))).thenReturn(List.of());
+        when(students.findById(99L)).thenReturn(Optional.empty());
 
         mvc.perform(post("/exercises/6/start").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"studentId\": 99}"))

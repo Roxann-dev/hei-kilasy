@@ -35,6 +35,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import hei.school.application.ExerciseRepository;
 import hei.school.application.GradeNotifications;
 import hei.school.application.GradePublished;
+import hei.school.application.StudentRepository;
+import hei.school.domain.Student;
 
 /** Characterization tests: they freeze the current HTTP behavior, including its oddities. */
 class SubmissionControllerTest {
@@ -42,6 +44,7 @@ class SubmissionControllerTest {
     private JdbcTemplate jdbc;
     private ExerciseRepository exercises;
     private GradeNotifications notifications;
+    private StudentRepository students;
     private MockMvc mvc;
 
     @BeforeEach
@@ -49,10 +52,12 @@ class SubmissionControllerTest {
         jdbc = mock(JdbcTemplate.class);
         exercises = mock(ExerciseRepository.class);
         notifications = mock(GradeNotifications.class);
+        students = mock(StudentRepository.class);
         SubmissionController controller = new SubmissionController();
         ReflectionTestUtils.setField(controller, "jdbcTemplate", jdbc);
         ReflectionTestUtils.setField(controller, "exerciseRepository", exercises);
         ReflectionTestUtils.setField(controller, "gradeNotifications", notifications);
+        ReflectionTestUtils.setField(controller, "students", students);
         mvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
@@ -206,7 +211,8 @@ class SubmissionControllerTest {
     @Test
     void submittingCreatesTheSubmissionOnce() throws Exception {
         when(exercises.findById(4L)).thenReturn(Optional.of(exercise(LocalDate.of(2027, 1, 15), null)));
-        when(jdbc.queryForList(anyString(), eq(2L))).thenReturn(List.of(Map.of("id", 2L)));
+        when(students.findById(2L)).thenReturn(Optional.of(new Student(2L, "STD24002", "Bob",
+                "bob@etu.kilasy.test", "+261 34 00 000 02", "L3-A")));
         when(jdbc.queryForObject(anyString(), eq(Integer.class), eq(4L), eq(2L))).thenReturn(0);
         when(jdbc.update(anyString(), any(), any(), any(), any(), any())).thenReturn(1);
         when(jdbc.queryForObject(anyString(), eq(Long.class))).thenReturn(13L);
@@ -223,7 +229,8 @@ class SubmissionControllerTest {
     @Test
     void submittingATimedExerciseWithoutStartIs422() throws Exception {
         when(exercises.findById(4L)).thenReturn(Optional.of(exercise(null, 30)));
-        when(jdbc.queryForList(anyString(), eq(2L))).thenReturn(List.of(Map.of("id", 2L)));
+        when(students.findById(2L)).thenReturn(Optional.of(new Student(2L, "STD24002", "Bob",
+                "bob@etu.kilasy.test", "+261 34 00 000 02", "L3-A")));
         when(jdbc.queryForObject(anyString(), eq(Integer.class), eq(4L), eq(2L))).thenReturn(0);
         when(exercises.findStart(4L, 2L)).thenReturn(Optional.empty());
 

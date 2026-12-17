@@ -18,23 +18,29 @@ import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import hei.school.application.StudentRepository;
+import hei.school.domain.Student;
+
 /** Characterization test for the transcript, which had no test at all. */
 class GradeReportTest {
 
     private JdbcTemplate jdbc;
+    private StudentRepository students;
     private GradeReport report;
 
     @BeforeEach
     void setUp() {
         jdbc = mock(JdbcTemplate.class);
+        students = mock(StudentRepository.class);
         report = new GradeReport();
         ReflectionTestUtils.setField(report, "jdbcTemplate", jdbc);
+        ReflectionTestUtils.setField(report, "students", students);
     }
 
     @Test
     void transcriptFreezesStatusesGradesAndAverage() {
-        when(jdbc.queryForList(anyString(), eq(2L))).thenReturn(List.of(
-                Map.of("reference", "STD24002", "full_name", "Bob", "email", "bob@etu.kilasy.test", "cohort", "L3-A")));
+        when(students.findById(2L)).thenReturn(java.util.Optional.of(new Student(2L, "STD24002", "Bob",
+                "bob@etu.kilasy.test", "+261 34 00 000 02", "L3-A")));
 
         when(jdbc.queryForList(anyString(), eq(2L), eq(2L))).thenReturn(List.of(
                 line("Tri à bulles", "2026-11-10", null, "20", 2L, "2026-11-11 02:00:00", "16", "Bon travail.", null),
@@ -65,7 +71,7 @@ class GradeReportTest {
 
     @Test
     void unknownStudentReturnsNullToday() {
-        when(jdbc.queryForList(anyString(), eq(99L))).thenReturn(List.of());
+        when(students.findById(99L)).thenReturn(java.util.Optional.empty());
 
         assertEquals(null, report.build(99L));
     }

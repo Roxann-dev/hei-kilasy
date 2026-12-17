@@ -1,6 +1,5 @@
 package hei.school;
 
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -12,33 +11,34 @@ import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import hei.school.application.StudentRepository;
+import hei.school.domain.Student;
+
 /** Characterization tests for the two student endpoints. */
 class StudentControllerTest {
 
-    private JdbcTemplate jdbc;
+    private StudentRepository students;
     private GradeReport report;
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        jdbc = mock(JdbcTemplate.class);
+        students = mock(StudentRepository.class);
         report = mock(GradeReport.class);
         StudentController controller = new StudentController();
-        ReflectionTestUtils.setField(controller, "jdbcTemplate", jdbc);
+        ReflectionTestUtils.setField(controller, "students", students);
         ReflectionTestUtils.setField(controller, "gradeReport", report);
         mvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
     @Test
     void listReturnsTheRawStudentRows() throws Exception {
-        when(jdbc.queryForList(anyString())).thenReturn(List.of(Map.of(
-                "id", 1L, "reference", "STD24001", "full_name", "Alice",
-                "email", "alice@etu.kilasy.test", "phone", "+261 34 00 000 01", "cohort", "L3-A")));
+        when(students.findAll()).thenReturn(List.of(new Student(1L, "STD24001", "Alice",
+                "alice@etu.kilasy.test", "+261 34 00 000 01", "L3-A")));
 
         mvc.perform(get("/students"))
                 .andExpect(status().isOk())
