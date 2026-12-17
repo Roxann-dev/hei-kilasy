@@ -1,25 +1,13 @@
 package hei.school;
 
 import java.math.BigDecimal;
-import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import hei.school.application.ExerciseRepository;
-import hei.school.application.GradeNotifications;
-import hei.school.application.GradePublished;
-import hei.school.application.StudentRepository;
-import hei.school.domain.Exercise;
-import hei.school.domain.GradeRules;
-import hei.school.domain.SubmissionWindow;
-import hei.school.infrastructure.JdbcExerciseRepository;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,14 +15,24 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import hei.school.application.ExerciseRepository;
+import hei.school.application.GradeNotifications;
+import hei.school.application.GradePublished;
+import hei.school.application.StudentRepository;
+import hei.school.application.SubmissionRecord;
+import hei.school.application.SubmissionRepository;
+import hei.school.domain.Exercise;
+import hei.school.domain.GradeRules;
+import hei.school.domain.SubmissionWindow;
+
 @RestController
 public class SubmissionController {
 
     @Autowired
-    private JdbcTemplate jdbcTemplate;
+    private ExerciseRepository exerciseRepository;
 
     @Autowired
-    private ExerciseRepository exerciseRepository;
+    private SubmissionRepository submissions;
 
     @Autowired
     private GradeNotifications gradeNotifications;
@@ -64,9 +62,7 @@ public class SubmissionController {
         if (students.findById(studentId).isEmpty()) {
             return ResponseEntity.status(404).body(Map.of("error", "Étudiant introuvable"));
         }
-        Integer already = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM submission WHERE exercise_id = ? AND student_id = ?", Integer.class, id, studentId);
-        if (already != null && already > 0) {
+        if (submissions.existsFor(id, studentId)) {
             return ResponseEntity.status(409).body(Map.of("error", "Cet étudiant a déjà soumis cet exercice"));
         }
 
@@ -86,10 +82,7 @@ public class SubmissionController {
         }
         boolean late = window.isLate(now);
 
-        jdbcTemplate.update(
-                "INSERT INTO submission (exercise_id, student_id, content, repo_url, submitted_at) VALUES (?, ?, ?, ?, ?)",
-                id, studentId, content, repoUrl, Timestamp.valueOf(now));
-        Long submissionId = jdbcTemplate.queryForObject("SELECT max(id) FROM submission", Long.class);
+        long submissionId = submissions.save(id, studentId, content, repoUrl, now);
 
         Map<String, Object> result = new HashMap<>();
         result.put("id", submissionId);
@@ -101,30 +94,27 @@ public class SubmissionController {
 
     @GetMapping("/submissions/{id}")
     public ResponseEntity<?> get(@PathVariable long id) {
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT s.*, e.title, e.deadline, e.duration_minutes, e.max_points FROM submission s JOIN exercise e ON e.id = s.exercise_id WHERE s.id = ?",
-                id);
-        if (rows.isEmpty()) {
+        Optional<SubmissionRecord> found = submissions.findById(id);
+        if (found.isEmpty()) {
             return ResponseEntity.status(404).body(Map.of("error", "Soumission introuvable"));
         }
-        Map<String, Object> row = rows.get(0);
-        SubmissionWindow window = JdbcExerciseRepository.windowOf(row);
-        LocalDateTime submittedAt = ((Timestamp) row.get("submitted_at")).toLocalDateTime();
+        SubmissionRecord submission = found.get();
+        SubmissionWindow window = submission.exercise().window();
+        LocalDateTime submittedAt = submission.submittedAt();
 
         Map<String, Object> result = new HashMap<>();
-        result.put("id", row.get("id"));
-        result.put("exercise", row.get("title"));
-        result.put("studentId", row.get("student_id"));
-        result.put("content", row.get("content"));
-        result.put("repoUrl", row.get("repo_url"));
+        result.put("id", submission.id());
+        result.put("exercise", submission.exercise().title());
+        result.put("studentId", submission.student().id());
+        result.put("content", submission.content());
+        result.put("repoUrl", submission.repoUrl());
         result.put("submittedAt", submittedAt);
         result.put("late", window.isLate(submittedAt));
-        if (row.get("raw_points") != null) {
-            BigDecimal raw = (BigDecimal) row.get("raw_points");
-            BigDecimal max = (BigDecimal) row.get("max_points");
-            result.put("rawPoints", raw.doubleValue());
-            result.put("grade", GradeRules.penalizedGrade(raw, max, window, submittedAt).doubleValue());
-            result.put("feedback", row.get("feedback"));
+        if (submission.rawPoints() != null) {
+            result.put("rawPoints", submission.rawPoints().doubleValue());
+            result.put("grade", GradeRules.penalizedGrade(submission.rawPoints(),
+                    BigDecimal.valueOf(submission.exercise().maxPoints()), window, submittedAt).doubleValue());
+            result.put("feedback", submission.feedback());
         }
         return ResponseEntity.ok(result);
     }
@@ -137,31 +127,26 @@ public class SubmissionController {
         double points = ((Number) body.get("points")).doubleValue();
         String feedback = (String) body.get("feedback");
 
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT s.*, e.title, e.deadline, e.duration_minutes, e.max_points, st.full_name, st.email, st.phone "
-                        + "FROM submission s JOIN exercise e ON e.id = s.exercise_id JOIN student st ON st.id = s.student_id "
-                        + "WHERE s.id = ?",
-                id);
-        if (rows.isEmpty()) {
+        Optional<SubmissionRecord> found = submissions.findById(id);
+        if (found.isEmpty()) {
             return ResponseEntity.status(404).body(Map.of("error", "Soumission introuvable"));
         }
-        Map<String, Object> row = rows.get(0);
-        double max = ((BigDecimal) row.get("max_points")).doubleValue();
+        SubmissionRecord submission = found.get();
+        double max = submission.exercise().maxPoints();
         if (points < 0 || points > max) {
             return ResponseEntity.badRequest().body(Map.of("error", "Les points doivent être entre 0 et " + max));
         }
 
-        jdbcTemplate.update("UPDATE submission SET raw_points = ?, feedback = ?, graded_at = now() WHERE id = ?",
-                points, feedback, id);
+        submissions.saveGrade(id, BigDecimal.valueOf(points), feedback);
 
-        SubmissionWindow window = JdbcExerciseRepository.windowOf(row);
-        LocalDateTime submittedAt = ((Timestamp) row.get("submitted_at")).toLocalDateTime();
+        SubmissionWindow window = submission.exercise().window();
+        LocalDateTime submittedAt = submission.submittedAt();
         boolean late = window.isLate(submittedAt);
-        double grade = GradeRules.penalizedGrade(BigDecimal.valueOf(points), (BigDecimal) row.get("max_points"),
+        double grade = GradeRules.penalizedGrade(BigDecimal.valueOf(points), BigDecimal.valueOf(max),
                 window, submittedAt).doubleValue();
 
-        gradeNotifications.publish(new GradePublished((String) row.get("full_name"), (String) row.get("email"),
-                (String) row.get("phone"), (String) row.get("title"), grade, feedback));
+        gradeNotifications.publish(new GradePublished(submission.student().fullName(), submission.student().email(),
+                submission.student().phone(), submission.exercise().title(), grade, feedback));
 
         Map<String, Object> result = new HashMap<>();
         result.put("id", id);
