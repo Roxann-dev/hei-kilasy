@@ -37,9 +37,4 @@ class EmailGradeNotifierTest {
         assertTrue(message.getText().endsWith("L'équipe Kilasy"));
         assertFalse(message.getText().contains("Pénalité"));
     }
-
-    @Test
-    void emailIsACriticalNotifier() {
-        assertTrue(new EmailGradeNotifier(mock(JavaMailSender.class)).isCritical());
-    }
 }

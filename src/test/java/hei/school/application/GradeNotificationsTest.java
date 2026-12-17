@@ -20,9 +20,10 @@ class GradeNotificationsTest {
     }
 
     @Test
-    void failingNonCriticalNotifierDoesNotBreakGrading() {
+    void failingTolerantNotifierDoesNotBreakGrading() {
         List<GradePublished> sent = new ArrayList<>();
-        GradeNotifications notifications = new GradeNotifications(List.of(failing(), sent::add));
+        GradeNotifications notifications =
+                new GradeNotifications(List.of(new TolerantGradeNotifier(failing()), sent::add));
 
         notifications.publish(EVENT);
 
@@ -31,18 +32,8 @@ class GradeNotificationsTest {
 
     @Test
     void failingCriticalNotifierIsPropagated() {
-        GradeNotifier critical = new GradeNotifier() {
-            @Override
-            public void send(GradePublished event) {
-                throw new IllegalStateException("mail server unavailable");
-            }
+        GradeNotifications notifications = new GradeNotifications(List.of(failing()));
 
-            @Override
-            public boolean isCritical() {
-                return true;
-            }
-        };
-
-        assertThrows(IllegalStateException.class, () -> new GradeNotifications(List.of(critical)).publish(EVENT));
+        assertThrows(IllegalStateException.class, () -> notifications.publish(EVENT));
     }
 }

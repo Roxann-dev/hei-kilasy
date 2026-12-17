@@ -36,9 +36,4 @@ public class EmailGradeNotifier implements GradeNotifier {
         mailSender.send(message);
         System.out.println("Email de note envoyé à " + event.email());
     }
-
-    @Override
-    public boolean isCritical() {
-        return true;
-    }
 }
