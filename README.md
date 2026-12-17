@@ -84,3 +84,23 @@ curl http://localhost:8080/exports/grades.csv
 - A student can only submit once per exercise.
 - A submission sent after the deadline day is marked as late.
 - Points are entered on the exercise's scale (10, 20, 40…) and converted to a grade out of 20.
+
+## Design notes
+
+The code is organised in three layers, with dependencies pointing inward:
+
+```
+web (root package: controllers, transcript, CSV, ApplicationExceptionHandler)
+  -> application (use cases, ports, GradePublished event)
+    -> domain (GradeRules, SubmissionWindow, Exercise, Student)
+```
+
+`infrastructure` implements the ports declared in `application` (JDBC adapters, email and SMS adapters) and depends on `domain`. `domain` has no Spring or SQL dependency; `application` has no JDBC or adapter dependency and only uses Spring's stereotype annotations to wire the use cases. A controller reads the request, calls one use case, and maps the result; `ApplicationExceptionHandler` is the only place that turns an `ApplicationException` into an HTTP status.
+
+**Adding a notification channel:** implement `GradeNotifier` in `infrastructure` as a `@Component` with an `@Order`, like the existing email and SMS adapters. Spring injects it into `GradeNotifications`; no existing class changes. Wrap it in `TolerantGradeNotifier` (see `NotificationConfiguration`) when its failure must not fail the request. The email stays critical: its failure still propagates.
+
+**Adding a submission-window type:** keep the rule in `domain`. Every consumer asks `Exercise.window()` and uses `SubmissionWindow` (`isLate`, `isTimeOver`, `daysLate`); `GradeRules`, the use cases, the transcript and the CSV never read a deadline or a duration directly. A new rule is added there without touching controllers, SQL adapters, the transcript or the export. The window is derived from the exercise, so there is no second copy of the data to keep in sync.
+
+**Tests:** `mvn test` runs 45 tests. Characterization tests were written before the refactoring: they freeze the HTTP responses, the transcript, the CSV, the email body and the Spring wiring.
+
+**Known limit (unchanged):** `schema.sql` does not enforce "a deadline or a duration is required" in the database. The rule lives in `SubmissionWindow` and in exercise creation.
