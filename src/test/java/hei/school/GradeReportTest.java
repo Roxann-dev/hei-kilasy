@@ -1,52 +1,52 @@
 package hei.school;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
-import java.sql.Date;
 import java.sql.Timestamp;
-import java.util.HashMap;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import hei.school.application.StudentRepository;
+import hei.school.application.SubmissionRepository;
+import hei.school.application.TranscriptRow;
+import hei.school.domain.Exercise;
 import hei.school.domain.Student;
 
 /** Characterization test for the transcript, which had no test at all. */
 class GradeReportTest {
 
-    private JdbcTemplate jdbc;
     private StudentRepository students;
+    private SubmissionRepository submissions;
     private GradeReport report;
 
     @BeforeEach
     void setUp() {
-        jdbc = mock(JdbcTemplate.class);
         students = mock(StudentRepository.class);
+        submissions = mock(SubmissionRepository.class);
         report = new GradeReport();
-        ReflectionTestUtils.setField(report, "jdbcTemplate", jdbc);
         ReflectionTestUtils.setField(report, "students", students);
+        ReflectionTestUtils.setField(report, "submissions", submissions);
     }
 
     @Test
     void transcriptFreezesStatusesGradesAndAverage() {
-        when(students.findById(2L)).thenReturn(java.util.Optional.of(new Student(2L, "STD24002", "Bob",
+        when(students.findById(2L)).thenReturn(Optional.of(new Student(2L, "STD24002", "Bob",
                 "bob@etu.kilasy.test", "+261 34 00 000 02", "L3-A")));
 
-        when(jdbc.queryForList(anyString(), eq(2L), eq(2L))).thenReturn(List.of(
-                line("Tri à bulles", "2026-11-10", null, "20", 2L, "2026-11-11 02:00:00", "16", "Bon travail.", null),
-                line("Pile et file", "2026-11-14", null, "10", 7L, "2026-11-15 08:40:00", null, null, null),
-                line("Requêtes SQL avec jointures", "2027-01-15", null, "40", null, null, null, null, null),
-                line("Quiz Java", null, 30, "20", null, null, null, null, null)));
+        when(submissions.findForTranscript(2L)).thenReturn(List.of(
+                line("Tri à bulles", "2026-11-10", null, 20, 2L, "2026-11-11 02:00:00", "16", "Bon travail.", null),
+                line("Pile et file", "2026-11-14", null, 10, 7L, "2026-11-15 08:40:00", null, null, null),
+                line("Requêtes SQL avec jointures", "2027-01-15", null, 40, null, null, null, null, null),
+                line("Quiz Java", null, 30, 20, null, null, null, null, null)));
 
         Map<String, Object> result = report.build(2L);
 
@@ -71,24 +71,19 @@ class GradeReportTest {
 
     @Test
     void unknownStudentReturnsNullToday() {
-        when(students.findById(99L)).thenReturn(java.util.Optional.empty());
+        when(students.findById(99L)).thenReturn(Optional.empty());
 
         assertEquals(null, report.build(99L));
     }
 
-    private static Map<String, Object> line(String title, String deadline, Integer duration, String maxPoints,
-                                            Long submissionId, String submittedAt, String rawPoints,
-                                            String feedback, String startedAt) {
-        Map<String, Object> row = new HashMap<>();
-        row.put("title", title);
-        row.put("deadline", deadline == null ? null : Date.valueOf(deadline));
-        row.put("duration_minutes", duration);
-        row.put("max_points", new BigDecimal(maxPoints));
-        row.put("submission_id", submissionId);
-        row.put("submitted_at", submittedAt == null ? null : Timestamp.valueOf(submittedAt));
-        row.put("raw_points", rawPoints == null ? null : new BigDecimal(rawPoints));
-        row.put("feedback", feedback);
-        row.put("started_at", startedAt == null ? null : Timestamp.valueOf(startedAt));
-        return row;
+    private static TranscriptRow line(String title, String deadline, Integer duration, double maxPoints,
+                                      Long submissionId, String submittedAt, String rawPoints,
+                                      String feedback, String startedAt) {
+        Exercise exercise = new Exercise(1L, 1L, title, null, maxPoints,
+                deadline == null ? null : LocalDate.parse(deadline), duration);
+        return new TranscriptRow(exercise, submissionId,
+                submittedAt == null ? null : Timestamp.valueOf(submittedAt).toLocalDateTime(),
+                rawPoints == null ? null : new BigDecimal(rawPoints), feedback,
+                startedAt == null ? null : Timestamp.valueOf(startedAt).toLocalDateTime());
     }
 }
