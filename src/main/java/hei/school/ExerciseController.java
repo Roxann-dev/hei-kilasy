@@ -2,6 +2,7 @@ package hei.school;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,9 +54,13 @@ public class ExerciseController {
         }
         LocalDate deadline = null;
         if (body.get("deadline") != null) {
+            // An explicit type check keeps the historical 400 for a non-string deadline.
+            if (!(body.get("deadline") instanceof String value)) {
+                return ResponseEntity.badRequest().body(Map.of("error", "L'échéance doit être au format AAAA-MM-JJ"));
+            }
             try {
-                deadline = LocalDate.parse((String) body.get("deadline"));
-            } catch (Exception ex) {
+                deadline = LocalDate.parse(value);
+            } catch (DateTimeParseException ex) {
                 return ResponseEntity.badRequest().body(Map.of("error", "L'échéance doit être au format AAAA-MM-JJ"));
             }
             if (deadline.isBefore(LocalDate.now())) {
