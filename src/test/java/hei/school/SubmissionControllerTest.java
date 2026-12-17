@@ -31,9 +31,11 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import hei.school.application.ExerciseRepository;
 import hei.school.application.GradeNotifications;
 import hei.school.application.GradePublished;
+import hei.school.application.GradeSubmission;
 import hei.school.application.StudentRepository;
 import hei.school.application.SubmissionRecord;
 import hei.school.application.SubmissionRepository;
+import hei.school.application.SubmitExercise;
 import hei.school.domain.Exercise;
 import hei.school.domain.Student;
 
@@ -53,10 +55,11 @@ class SubmissionControllerTest {
         notifications = mock(GradeNotifications.class);
         students = mock(StudentRepository.class);
         SubmissionController controller = new SubmissionController();
-        ReflectionTestUtils.setField(controller, "exerciseRepository", exercises);
         ReflectionTestUtils.setField(controller, "submissions", submissions);
-        ReflectionTestUtils.setField(controller, "gradeNotifications", notifications);
-        ReflectionTestUtils.setField(controller, "students", students);
+        ReflectionTestUtils.setField(controller, "submitExercise",
+                new SubmitExercise(exercises, students, submissions));
+        ReflectionTestUtils.setField(controller, "gradeSubmission",
+                new GradeSubmission(submissions, notifications));
         mvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
