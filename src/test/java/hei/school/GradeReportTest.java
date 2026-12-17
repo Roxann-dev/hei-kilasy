@@ -48,7 +48,7 @@ class GradeReportTest {
                 line("Requêtes SQL avec jointures", "2027-01-15", null, 40, null, null, null, null, null),
                 line("Quiz Java", null, 30, 20, null, null, null, null, null)));
 
-        Map<String, Object> result = report.build(2L);
+        Map<String, Object> result = report.build(2L).orElseThrow();
 
         assertEquals("STD24002", result.get("reference"));
         assertEquals("Bob", result.get("student"));
@@ -70,10 +70,10 @@ class GradeReportTest {
     }
 
     @Test
-    void unknownStudentReturnsNullToday() {
+    void unknownStudentReturnsAnEmptyOptional() {
         when(students.findById(99L)).thenReturn(Optional.empty());
 
-        assertEquals(null, report.build(99L));
+        assertEquals(Optional.empty(), report.build(99L));
     }
 
     private static TranscriptRow line(String title, String deadline, Integer duration, double maxPoints,

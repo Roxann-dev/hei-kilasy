@@ -33,10 +33,10 @@ public class GradeReport {
     @Autowired
     private SubmissionRepository submissions;
 
-    public Map<String, Object> build(long studentId) {
+    public Optional<Map<String, Object>> build(long studentId) {
         Optional<Student> found = students.findById(studentId);
         if (found.isEmpty()) {
-            return null;
+            return Optional.empty();
         }
         Student student = found.get();
         List<TranscriptRow> rows = submissions.findForTranscript(studentId);
@@ -90,6 +90,6 @@ public class GradeReport {
         report.put("cohort", student.cohort());
         report.put("exercises", lines);
         report.put("average", graded == 0 ? null : total.divide(new BigDecimal(graded), 2, RoundingMode.HALF_UP));
-        return report;
+        return Optional.of(report);
     }
 }

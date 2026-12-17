@@ -42,10 +42,8 @@ public class StudentController {
 
     @GetMapping("/students/{id}/transcript")
     public ResponseEntity<?> transcript(@PathVariable long id) {
-        Map<String, Object> report = gradeReport.build(id);
-        if (report == null) {
-            return ResponseEntity.status(404).body(Map.of("error", "Étudiant introuvable"));
-        }
-        return ResponseEntity.ok(report);
+        return gradeReport.build(id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.status(404).body(Map.of("error", "Étudiant introuvable")));
     }
 }

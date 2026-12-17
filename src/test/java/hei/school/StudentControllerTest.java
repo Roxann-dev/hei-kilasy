@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,7 @@ class StudentControllerTest {
 
     @Test
     void transcriptReturnsTheReport() throws Exception {
-        when(report.build(2L)).thenReturn(Map.of("student", "Bob", "reference", "STD24002"));
+        when(report.build(2L)).thenReturn(Optional.of(Map.of("student", "Bob", "reference", "STD24002")));
 
         mvc.perform(get("/students/2/transcript"))
                 .andExpect(status().isOk())
@@ -59,7 +60,7 @@ class StudentControllerTest {
 
     @Test
     void transcriptOfAnUnknownStudentIs404() throws Exception {
-        when(report.build(99L)).thenReturn(null);
+        when(report.build(99L)).thenReturn(Optional.empty());
 
         mvc.perform(get("/students/99/transcript"))
                 .andExpect(status().isNotFound())
