@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import hei.school.application.ExerciseRepository;
 import hei.school.application.StudentRepository;
+import hei.school.domain.Exercise;
 import hei.school.domain.Student;
 
 /** Characterization tests for creation, listing and the start endpoint. */
@@ -49,13 +50,7 @@ class ExerciseControllerTest {
     }
 
     private static Exercise exercise(LocalDate deadline, Integer durationMinutes) {
-        Exercise exercise = new Exercise();
-        exercise.setId(6L);
-        exercise.setTitle("Quiz Java");
-        exercise.setDeadline(deadline);
-        exercise.setDurationMinutes(durationMinutes);
-        exercise.setMaxPoints(20);
-        return exercise;
+        return new Exercise(6L, 1L, "Quiz Java", null, 20, deadline, durationMinutes);
     }
 
     @Test

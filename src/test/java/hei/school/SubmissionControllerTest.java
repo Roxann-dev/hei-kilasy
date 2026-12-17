@@ -36,6 +36,7 @@ import hei.school.application.ExerciseRepository;
 import hei.school.application.GradeNotifications;
 import hei.school.application.GradePublished;
 import hei.school.application.StudentRepository;
+import hei.school.domain.Exercise;
 import hei.school.domain.Student;
 
 /** Characterization tests: they freeze the current HTTP behavior, including its oddities. */
@@ -85,12 +86,7 @@ class SubmissionControllerTest {
     }
 
     private static Exercise exercise(LocalDate deadline, Integer durationMinutes) {
-        Exercise exercise = new Exercise();
-        exercise.setId(4L);
-        exercise.setDeadline(deadline);
-        exercise.setDurationMinutes(durationMinutes);
-        exercise.setMaxPoints(20);
-        return exercise;
+        return new Exercise(4L, 1L, null, null, 20, deadline, durationMinutes);
     }
 
     @Test

@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-import hei.school.Exercise;
+import hei.school.domain.Exercise;
 
 /** Port: how the application reads and writes exercises and their start times. */
 public interface ExerciseRepository {

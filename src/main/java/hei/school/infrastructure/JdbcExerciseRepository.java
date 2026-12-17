@@ -12,8 +12,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
-import hei.school.Exercise;
 import hei.school.application.ExerciseRepository;
+import hei.school.domain.Exercise;
 import hei.school.domain.SubmissionWindow;
 
 /** Adapter: PostgreSQL through JDBC. The only place that maps an exercise row. */
@@ -21,17 +21,11 @@ import hei.school.domain.SubmissionWindow;
 public class JdbcExerciseRepository implements ExerciseRepository {
 
     private static final RowMapper<Exercise> MAPPER = (rs, i) -> {
-        Exercise e = new Exercise();
-        e.setId(rs.getLong("id"));
-        e.setTeacherId(rs.getLong("teacher_id"));
-        e.setTitle(rs.getString("title"));
-        e.setDescription(rs.getString("description"));
-        e.setMaxPoints(rs.getDouble("max_points"));
         Date deadline = rs.getDate("deadline");
-        e.setDeadline(deadline == null ? null : deadline.toLocalDate());
         int duration = rs.getInt("duration_minutes");
-        e.setDurationMinutes(rs.wasNull() ? null : duration);
-        return e;
+        return new Exercise(rs.getLong("id"), rs.getLong("teacher_id"), rs.getString("title"),
+                rs.getString("description"), rs.getDouble("max_points"),
+                deadline == null ? null : deadline.toLocalDate(), rs.wasNull() ? null : duration);
     };
 
     private final JdbcTemplate jdbcTemplate;
