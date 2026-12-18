@@ -101,6 +101,6 @@ web (root package: controllers, transcript, CSV, ApplicationExceptionHandler)
 
 **Adding a submission-window type:** keep the rule in `domain`. Every consumer asks `Exercise.window()` and uses `SubmissionWindow` (`isLate`, `isTimeOver`, `daysLate`); `GradeRules`, the use cases, the transcript and the CSV never read a deadline or a duration directly. A new rule is added there without touching controllers, SQL adapters, the transcript or the export. The window is derived from the exercise, so there is no second copy of the data to keep in sync.
 
-**Tests:** `mvn test` runs 45 tests. Characterization tests were written before the refactoring: they freeze the HTTP responses, the transcript, the CSV, the email body and the Spring wiring.
+**Tests:** `mvn test` runs 46 tests. Characterization tests were written before the refactoring: they freeze the HTTP responses, the transcript, the CSV, the email body and the Spring wiring. A repository test also guards the SQL column list against the mappers that read it.
 
 **Known limit (unchanged):** `schema.sql` does not enforce "a deadline or a duration is required" in the database. The rule lives in `SubmissionWindow` and in exercise creation.

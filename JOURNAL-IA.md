@@ -12,10 +12,10 @@ Ce journal concerne la branche `clean` (version du prof réorganisée). Les exer
 |---|---|
 | **Branche de travail** | `clean`, créée depuis `upstream/clean` ; `main` laissée intacte |
 | **Point de départ** | `634a3ce C3 (clean)`, 13 tests verts |
-| **Fichiers créés** | 27 (14 dans `application`, 2 dans `domain`, 3 dans `infrastructure`, 1 gestionnaire d'erreurs HTTP, 7 tests) |
+| **Fichiers créés** | 29 (20 dans `src/main`, 8 fichiers de test, `JOURNAL-IA.md`) |
 | **Fichiers supprimés** | `src/main/java/hei/school/Exercise.java` (remplacé par `domain/Exercise.java`) |
-| **Fichiers modifiés** | 12 |
-| **Tests** | 45 à la fin, contre 13 au départ |
+| **Fichiers modifiés** | 13 (dont `README.md` et un test existant) |
+| **Tests** | 46 à la fin, contre 13 au départ |
 | **Limite repérée (non corrigée)** | `schema.sql` n'impose pas « échéance ou durée » ; la règle vit dans `SubmissionWindow` et la création d'exercice |
 
 ---
@@ -65,10 +65,31 @@ Ce journal concerne la branche `clean` (version du prof réorganisée). Les exer
 | `69f2a27` | `SubmitExercise`, `GradeSubmission`, `ApplicationException` | responsabilité unique, cas d'usage testables |
 | `a2e258b` | `StartExercise`, `ApplicationExceptionHandler` | même découpage pour `/start`, erreurs HTTP centralisées |
 | `2d76107` | Test de câblage Spring | vérifier l'injection sans base de données |
+| `73fa0ad` | `Design notes` du README + ce journal | documenter les choix et les limites |
+| `48f573b` | `st.phone` ajouté à la requête du CSV | correction d'un 500 trouvé en test réel |
+| `2bfdf45` | virgules finales dans les groupes de colonnes SQL | éviter une couture de chaîne fragile |
 
-**Ma vérification :** `mvn test` a été lancé après chaque modification ; la suite est restée verte (44 puis 45 tests). Aucun test n'a été laissé rouge, aucun `git add .` ni push groupé en fin de travail.
+**Ma vérification :** `mvn test` a été lancé après chaque modification ; la suite est restée verte (44, puis 45, puis 46 tests). Aucun test n'a été laissé rouge, aucun `git add .` ni push groupé en fin de travail.
 
-**Ce que je n'ai pas pu vérifier :** le démarrage réel de l'application avec PostgreSQL. Le port 8080 était libre, mais `docker compose ps` a échoué : le daemon Docker n'était pas démarré. Le câblage des beans a donc été vérifié par un contexte Spring en mémoire (`SpringWiringTest`), pas par un appel HTTP à l'application lancée. Je ne prétends pas avoir fait de test manuel dans le navigateur.
+### Échange 4bis · Test HTTP sur la vraie base
+
+**Contexte :** au moment où j'ai écrit le journal, Docker n'était pas démarré ; j'avais donc vérifié le câblage des beans avec `SpringWiringTest` et j'ai écrit que je n'avais pas fait de test HTTP. L'utilisateur a ensuite démarré Docker, ce qui m'a permis de combler ce vide.
+
+**Ce que l'IA a fait :** remis la base à zéro, lancé l'application, exécuté un script Python de 24 contrôles sur les endpoints réels, puis arrêté l'application que j'avais lancée.
+
+| Contrôle | Résultat |
+|---|---|
+| Notes 16,0 / 14,4 / 11,2 / 8,0 / 13,8 | conformes, y compris Emma à 13,8 |
+| Relevé avant notation : moyenne 14,40 ; après notation de Bob 10/10 : 16,20 | conformes |
+| Noter la soumission 7 | 18,0, email avec `18.0/20`, log `[SMS] … 18,0/20.` |
+| Exercice minuté : 201 puis 200 sur `/start`, 422 sans démarrage, 201 dans le délai, 422 après dépassement simulé | conformes |
+| `/exports/grades.csv` | **500** au premier passage |
+
+**Décision :** corrigé en deux commits (`48f573b`, `2bfdf45`). Le mapper `Student` lisait `phone` alors que la requête d'export ne le sélectionnait pas ; en ajoutant la colonne j'ai d'abord oublié une virgule entre les groupes, d'où le second correctif. Un test de garde vérifie maintenant que la requête contient toutes les colonnes lues par les mappers et que les groupes sont séparés.
+
+**Deux faux positifs de mon script, pas des bugs de l'appli :** le log est écrit en UTF-16 par la redirection PowerShell et je le lisais en UTF-8 ; le second `/start` renvoie un `startedAt` tronqué aux microsecondes par PostgreSQL (comportement déjà présent dans le code `upstream/clean`, vérifié avec `git show 634a3ce`), alors que le premier appel utilise `LocalDateTime.now()`. J'ai ajusté le script, sans modifier ce comportement.
+
+**Ce que je n'ai pas pu vérifier :** après le tout dernier correctif (`2bfdf45`), Docker a été arrêté avant que je puisse rejouer les 24 contrôles. Le correctif est couvert par les 46 tests unitaires verts, mais je ne prétends pas avoir rejoué le scénario HTTP complet après ce commit.
 
 ---
 
